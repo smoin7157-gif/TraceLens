@@ -17,7 +17,7 @@ class RateLimitStage:
         settings = get_settings()
         redis = RedisClient.connection()
         try:
-            allowed, reason = await check_rate_limits(
+            allowed, reason, remaining = await check_rate_limits(
                 redis,
                 tenant_id=context.tenant_id,
                 key_id=context.key_id,
@@ -37,3 +37,5 @@ class RateLimitStage:
                 reason or "Rate limit exceeded",
                 code="rate_limit_exceeded",
             )
+        if remaining is not None:
+            context.metadata["rate_limit_remaining"] = remaining
