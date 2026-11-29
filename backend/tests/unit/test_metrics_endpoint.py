@@ -14,3 +14,4 @@ async def test_metrics_endpoint_exposes_counters() -> None:
     assert "tracelens_trace_enqueue_total" in body
     assert "tracelens_cache_lookup_total" in body
     assert "tracelens_trace_dlq_total" in body
+    assert "tracelens_gateway_latency_seconds" in body
