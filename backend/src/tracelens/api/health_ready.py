@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from sqlalchemy import text
 
 from tracelens.db.redis_client import RedisClient
@@ -10,7 +10,7 @@ router = APIRouter(tags=["health"])
 
 
 @router.get("/health/ready")
-async def health_ready() -> dict[str, Any]:
+async def health_ready(response: Response) -> dict[str, Any]:
     """Readiness: Postgres + Redis must answer."""
     checks: dict[str, str] = {}
     try:
@@ -31,4 +31,6 @@ async def health_ready() -> dict[str, Any]:
         checks["redis"] = "error"
 
     ready = all(value == "ok" for value in checks.values())
+    if not ready:
+        response.status_code = 503
     return {"status": "ready" if ready else "degraded", "checks": checks}
