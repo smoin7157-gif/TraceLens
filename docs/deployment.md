@@ -14,7 +14,7 @@
 ## Health checks
 
 - **Liveness:** `GET /health`
-- **Readiness:** `GET /health/ready` (Postgres + Redis)
+- **Readiness:** `GET /health/ready` (Postgres + Redis) — returns **503** when a dependency is down (`status: degraded`)
 
 ## Migrations
 
