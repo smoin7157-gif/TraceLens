@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### UX & dashboard
+
+- API status banner, active sidebar nav, loading/error states, pagination on traces/cost.
+- Overview daily savings and 30s auto-refresh.
+- Tenant UUID validation in settings.
+
+### API & ops
+
+- `X-Response-Time`, slow-request logging, readiness `503`, gateway latency histogram.
+- Rate limit remaining headers; dashboard meta; masked alert webhooks; paginated dashboard lists.
+- Migration `011` trace/request_log indexes; admin get tenant by slug.
+
 ### Security
 
 - SSRF-safe validation for alert and budget webhook URLs; block link-local and metadata hosts.
