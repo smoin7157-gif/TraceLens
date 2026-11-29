@@ -45,7 +45,7 @@ async def check_rate_limits(
     tenant_id: UUID,
     key_id: UUID,
     client_ip: str | None,
-) -> tuple[bool, str | None]:
+) -> tuple[bool, str | None, int]:
     settings = get_settings()
     policy = settings.rate_limit
     limiter = SlidingWindowRateLimiter(redis)
@@ -63,14 +63,16 @@ async def check_rate_limits(
             limit=policy.per_ip_per_minute,
             window_seconds=policy.window_seconds,
         )
-        (allowed_key, _), (allowed_ip, _) = await asyncio.gather(key_check, ip_check)
+        (allowed_key, key_remaining), (allowed_ip, ip_remaining) = await asyncio.gather(
+            key_check, ip_check
+        )
         if not allowed_key:
-            return False, "API key rate limit exceeded"
+            return False, "API key rate limit exceeded", key_remaining
         if not allowed_ip:
-            return False, "IP rate limit exceeded"
-        return True, None
+            return False, "IP rate limit exceeded", ip_remaining
+        return True, None, min(key_remaining, ip_remaining)
 
-    allowed, _ = await key_check
+    allowed, remaining = await key_check
     if not allowed:
-        return False, "API key rate limit exceeded"
-    return True, None
+        return False, "API key rate limit exceeded", remaining
+    return True, None, remaining
