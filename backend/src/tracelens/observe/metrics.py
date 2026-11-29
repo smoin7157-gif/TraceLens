@@ -41,6 +41,12 @@ TRACE_DLQ_TOTAL = Counter(
     "Trace payloads moved to DLQ after worker failures",
 )
 
+GATEWAY_LATENCY = Histogram(
+    "tracelens_gateway_latency_seconds",
+    "Wall time for /v1/chat/completions handler",
+    buckets=(0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0),
+)
+
 
 def metrics_response_body() -> tuple[bytes, str]:
     return generate_latest(), CONTENT_TYPE_LATEST
