@@ -25,6 +25,12 @@
 
 ## Session log
 
+### UX, observability, and ops polish — 2025-11-29
+
+**Goal:** Dashboard reliability on Vercel, gateway latency metrics, pagination, readiness semantics.
+
+**Built:** Timing/slow-request middleware, dashboard API pagination, daily savings on overview, troubleshooting doc.
+
 ### Platform hardening + Vercel dashboard — 2025-11-28
 
 **Goal:** SSRF-safe webhooks, semantic cache HNSW + upsert, admin cache/DLQ tools, Prometheus cache/DLQ counters, Vercel dashboard docs.
