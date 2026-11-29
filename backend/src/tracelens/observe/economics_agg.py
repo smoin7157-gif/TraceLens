@@ -1,7 +1,10 @@
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import case, func, select
+from datetime import date
+
+from sqlalchemy import case, cast, func, select
+from sqlalchemy.types import Date
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tracelens.db.models.request_log import RequestLog
@@ -28,6 +31,39 @@ async def tenant_economics_summary(
         "total_savings_usd": str(savings_sum or Decimal("0")),
         "cache_hit_rate": (int(cache_hits or 0) / count_i) if count_i else 0.0,
     }
+
+
+async def tenant_daily_savings(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    days: int = 14,
+) -> list[dict[str, object]]:
+    savings_expr = RequestLog.cost_without_optimization - RequestLog.cost_actual
+    day_col = cast(RequestLog.created_at, Date)
+    stmt = (
+        select(
+            day_col,
+            func.count(RequestLog.id),
+            func.coalesce(func.sum(savings_expr), 0),
+        )
+        .where(RequestLog.tenant_id == tenant_id)
+        .group_by(day_col)
+        .order_by(day_col.desc())
+        .limit(days)
+    )
+    rows = (await session.execute(stmt)).all()
+    items: list[dict[str, object]] = []
+    for day_val, count, savings in rows:
+        day_str = day_val.isoformat() if isinstance(day_val, date) else str(day_val)
+        items.append(
+            {
+                "day": day_str,
+                "request_count": int(count or 0),
+                "savings_usd": str(savings or Decimal("0")),
+            }
+        )
+    return list(reversed(items))
 
 
 async def tenant_security_summary(
