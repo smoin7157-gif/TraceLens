@@ -125,7 +125,7 @@ npm run dev
 
 ### Dashboard on Vercel
 
-Host only the `dashboard/` app on Vercel; run the API and data plane separately. See [`docs/vercel.md`](docs/vercel.md).
+Host only the `dashboard/` app on Vercel; run the API and data plane separately. See [`docs/vercel.md`](docs/vercel.md). Ops notes: [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
 ## Repository layout
 
