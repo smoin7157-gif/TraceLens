@@ -28,6 +28,8 @@ from tracelens.logging_setup import setup_logging
 from tracelens.middleware.dashboard_gate import DashboardReadGateMiddleware
 from tracelens.middleware.request_id import RequestIdMiddleware
 from tracelens.middleware.security_headers import SecurityHeadersMiddleware
+from tracelens.middleware.slow_request import SlowRequestLogMiddleware
+from tracelens.middleware.timing import TimingMiddleware
 
 settings = get_settings()
 setup_logging()
@@ -43,6 +45,8 @@ app = FastAPI(
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(SlowRequestLogMiddleware)
+app.add_middleware(TimingMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestIdMiddleware)
 app.add_middleware(DashboardReadGateMiddleware)
