@@ -34,6 +34,18 @@ async def create_tenant(
     return TenantResponse(id=tenant.id, name=tenant.name, slug=tenant.slug)
 
 
+@router.get("/tenants/by-slug/{slug}", response_model=TenantResponse)
+async def get_tenant_by_slug(
+    slug: str,
+    _admin: AdminDep,
+    session: SessionDep,
+) -> TenantResponse:
+    tenant = await TenantRepository(session).get_by_slug(slug)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found")
+    return TenantResponse(id=tenant.id, name=tenant.name, slug=tenant.slug)
+
+
 @router.get("/tenants/{tenant_id}", response_model=TenantResponse)
 async def get_tenant(
     tenant_id: uuid.UUID,
