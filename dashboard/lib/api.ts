@@ -19,23 +19,50 @@ export class DashboardApiError extends Error {
   }
 }
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+
 export async function fetchDashboard<T>(
   path: string,
   tenantId: string,
   init?: RequestInit,
+  extraQuery?: Record<string, string | number | undefined>,
 ): Promise<T> {
   const url = new URL(path, getApiBaseUrl());
   url.searchParams.set("tenant_id", tenantId);
-  const response = await fetch(url.toString(), {
-    ...init,
-    headers: {
-      ...getDashboardHeaders(),
-      ...(init?.headers ?? {}),
-    },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new DashboardApiError(response.status, path);
+  if (extraQuery) {
+    for (const [key, value] of Object.entries(extraQuery)) {
+      if (value !== undefined && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
+    }
   }
-  return response.json() as Promise<T>;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  try {
+    const response = await fetch(url.toString(), {
+      ...init,
+      signal: init?.signal ?? controller.signal,
+      headers: {
+        ...getDashboardHeaders(),
+        ...(init?.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new DashboardApiError(
+        response.status,
+        path,
+        detail ? detail.slice(0, 200) : undefined,
+      );
+    }
+    return response.json() as Promise<T>;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new DashboardApiError(408, path, "Request timed out");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
