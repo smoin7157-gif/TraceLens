@@ -3,14 +3,22 @@
 import { useState } from "react";
 
 import { getApiBaseUrl } from "@/lib/api";
-import { getStoredTenantId, setStoredTenantId } from "@/lib/settings";
+import { getStoredTenantId, isValidTenantId, setStoredTenantId } from "@/lib/settings";
 
 export default function SettingsPage() {
   const [tenantId, setTenantId] = useState(getStoredTenantId());
   const [adminToken, setAdminToken] = useState("");
   const [seedResult, setSeedResult] = useState("");
+  const [tenantError, setTenantError] = useState("");
 
-  const saveTenant = () => setStoredTenantId(tenantId);
+  const saveTenant = () => {
+    if (!isValidTenantId(tenantId)) {
+      setTenantError("Enter a valid tenant UUID.");
+      return;
+    }
+    setTenantError("");
+    setStoredTenantId(tenantId);
+  };
 
   const seedDemo = async () => {
     const response = await fetch(`${getApiBaseUrl()}/dashboard/demo/seed`, {
@@ -45,6 +53,7 @@ export default function SettingsPage() {
       >
         Save tenant
       </button>
+      {tenantError ? <p className="text-sm text-amber-300">{tenantError}</p> : null}
       <label className="block text-sm">
         Admin token (seed demo tenant)
         <input
