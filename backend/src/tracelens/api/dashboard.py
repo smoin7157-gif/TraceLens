@@ -20,12 +20,26 @@ from tracelens.db.models.trace import Span, Trace
 from tracelens.db.repositories.api_key import ApiKeyRepository
 from tracelens.db.repositories.tenant import TenantRepository
 from tracelens.gateway.health import provider_health
-from tracelens.observe.economics_agg import tenant_economics_summary, tenant_security_summary
+from tracelens import __version__
+from tracelens.observe.economics_agg import (
+    tenant_daily_savings,
+    tenant_economics_summary,
+    tenant_security_summary,
+)
+from tracelens.security.webhook_mask import mask_webhook_url
 from tracelens.observe.live_metrics import snapshot, snapshot_json
 from tracelens.observe.prompts import compare_prompts_for_tenant
 from tracelens.security.keys import issue_api_key
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
+
+
+@router.get("/meta")
+async def dashboard_meta() -> dict[str, str]:
+    return {
+        "service": "tracelens-dashboard-api",
+        "version": __version__,
+    }
 
 
 async def _require_tenant(session: AsyncSession, tenant_id: uuid.UUID) -> None:
@@ -60,10 +74,12 @@ async def dashboard_overview(
     await _require_tenant(session, tenant_id)
     live = snapshot()
     economics = await tenant_economics_summary(session, tenant_id)
+    daily = await tenant_daily_savings(session, tenant_id)
     return {
         "tenant_id": str(tenant_id),
         "live": live,
         "economics": economics,
+        "daily_savings": daily,
     }
 
 
@@ -77,11 +93,15 @@ async def dashboard_recent_cost(
     tenant_id: uuid.UUID,
     session: SessionDep,
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0, le=10_000),
+    model: str | None = Query(default=None),
 ) -> dict[str, Any]:
     await _require_tenant(session, tenant_id)
+    stmt = select(RequestLog).where(RequestLog.tenant_id == tenant_id)
+    if model:
+        stmt = stmt.where(RequestLog.model == model)
     stmt = (
-        select(RequestLog)
-        .where(RequestLog.tenant_id == tenant_id)
+        stmt
         .options(
             load_only(
                 RequestLog.request_id,
@@ -93,6 +113,7 @@ async def dashboard_recent_cost(
             )
         )
         .order_by(RequestLog.created_at.desc())
+        .offset(offset)
         .limit(limit)
     )
     rows = list((await session.execute(stmt)).scalars().all())
@@ -117,6 +138,7 @@ async def dashboard_list_traces(
     tenant_id: uuid.UUID,
     session: SessionDep,
     limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000),
     environment: str | None = Query(default=None),
 ) -> dict[str, Any]:
     await _require_tenant(session, tenant_id)
@@ -133,10 +155,13 @@ async def dashboard_list_traces(
             )
         )
         .order_by(Trace.created_at.desc())
+        .offset(offset)
         .limit(limit)
     )
     traces = list((await session.execute(stmt)).scalars().all())
     return {
+        "limit": limit,
+        "offset": offset,
         "data": [
             {
                 "trace_id": trace.trace_id,
@@ -260,7 +285,7 @@ async def dashboard_alerts(
                 "name": alert.name,
                 "metric": alert.metric,
                 "threshold": alert.threshold,
-                "webhook_url": alert.webhook_url,
+                "webhook_url": mask_webhook_url(alert.webhook_url),
             }
             for alert in alerts
         ]
