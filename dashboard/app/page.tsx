@@ -2,24 +2,42 @@
 
 import { useEffect, useState } from "react";
 
+import { ErrorState } from "@/components/ErrorState";
 import { LiveChart } from "@/components/LiveChart";
-import { fetchDashboard } from "@/lib/api";
+import { LoadingState } from "@/components/LoadingState";
+import { DashboardApiError, fetchDashboard } from "@/lib/api";
 import { getStoredTenantId } from "@/lib/settings";
 
 type Overview = {
   live: { requests_per_second: number; success_rate: number };
   economics: { request_count: number; total_savings_usd: string; cache_hit_rate: number };
+  daily_savings?: Array<{ day: string; request_count: number; savings_usd: string }>;
 };
 
 export default function OverviewPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const tenantId = getStoredTenantId();
 
   useEffect(() => {
     if (!tenantId) return;
-    fetchDashboard<Overview>("/dashboard/overview", tenantId)
-      .then(setOverview)
-      .catch(() => setOverview(null));
+    const load = () => {
+      setLoading(true);
+      fetchDashboard<Overview>("/dashboard/overview", tenantId)
+        .then((data) => {
+          setOverview(data);
+          setError(null);
+        })
+        .catch((err) => {
+          setOverview(null);
+          setError(err instanceof DashboardApiError ? err.message : "Failed to load overview");
+        })
+        .finally(() => setLoading(false));
+    };
+    load();
+    const id = setInterval(load, 30_000);
+    return () => clearInterval(id);
   }, [tenantId]);
 
   return (
@@ -29,6 +47,8 @@ export default function OverviewPage() {
         <p className="text-slate-400">Set a tenant ID in Settings to load tenant metrics.</p>
       ) : (
         <>
+          {loading && !overview ? <LoadingState /> : null}
+          {error ? <ErrorState message={error} /> : null}
           <section className="grid gap-4 md:grid-cols-3">
             <Stat label="Requests (sample)" value={String(overview?.economics.request_count ?? "—")} />
             <Stat
@@ -37,6 +57,18 @@ export default function OverviewPage() {
             />
             <Stat label="Savings (USD)" value={overview?.economics.total_savings_usd ?? "—"} />
           </section>
+          {overview?.daily_savings?.length ? (
+            <section className="rounded-lg border border-slate-800 bg-panel p-4">
+              <h2 className="mb-3 text-sm font-medium text-slate-300">Daily savings (USD)</h2>
+              <ul className="grid gap-2 text-xs text-slate-400 sm:grid-cols-2 md:grid-cols-3">
+                {overview.daily_savings.map((row) => (
+                  <li key={row.day}>
+                    {row.day}: ${row.savings_usd} ({row.request_count} req)
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <section className="rounded-lg border border-slate-800 bg-panel p-4">
             <h2 className="mb-3 text-sm font-medium text-slate-300">Live gateway throughput</h2>
             <LiveChart />
