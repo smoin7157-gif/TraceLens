@@ -1,34 +1,87 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { ErrorState } from "@/components/ErrorState";
+import { LoadingState } from "@/components/LoadingState";
 import { TenantGate } from "@/components/TenantGate";
-import { fetchDashboard } from "@/lib/api";
+import { DashboardApiError, fetchDashboard } from "@/lib/api";
 import { getStoredTenantId } from "@/lib/settings";
+
+const PAGE_SIZE = 30;
 
 export default function CostPage() {
   const [rows, setRows] = useState<Array<Record<string, string>>>([]);
+  const [offset, setOffset] = useState(0);
+  const [modelFilter, setModelFilter] = useState("");
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const tenantId = getStoredTenantId();
 
+  const loadPage = useCallback(
+    async (nextOffset: number, replace: boolean) => {
+      if (!tenantId) return;
+      setLoading(true);
+      try {
+        const body = await fetchDashboard<{ data: Array<Record<string, string>> }>(
+          "/dashboard/cost/recent",
+          tenantId,
+          undefined,
+          { limit: PAGE_SIZE, offset: nextOffset, model: modelFilter || undefined },
+        );
+        setHasMore(body.data.length === PAGE_SIZE);
+        setRows((prev) => (replace ? body.data : [...prev, ...body.data]));
+        setOffset(nextOffset + body.data.length);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof DashboardApiError ? err.message : "Failed to load cost rows");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [tenantId, modelFilter],
+  );
+
   useEffect(() => {
-    if (!tenantId) return;
-    fetchDashboard<{ data: Array<Record<string, string>> }>("/dashboard/cost/recent", tenantId)
-      .then((body) => setRows(body.data))
-      .catch(() => setRows([]));
-  }, [tenantId]);
+    setRows([]);
+    setOffset(0);
+    void loadPage(0, true);
+  }, [loadPage]);
 
   return (
     <TenantGate>
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold">Cost</h1>
+        <label className="flex items-center gap-2 text-sm text-slate-300">
+          Model filter
+          <input
+            className="rounded border border-slate-700 bg-slate-900 px-2 py-1"
+            value={modelFilter}
+            onChange={(e) => setModelFilter(e.target.value)}
+            placeholder="mock-gpt"
+          />
+        </label>
+        {error ? <ErrorState message={error} /> : null}
+        {loading && rows.length === 0 ? <LoadingState /> : null}
         <ul className="space-y-2 text-sm">
           {rows.map((row) => (
             <li key={row.request_id} className="rounded border border-slate-800 p-3">
-              <span className="font-medium text-slate-100">{row.model}</span> · cache {row.cache_status}{" "}
-              · savings ${row.savings_usd}
+              <span className="font-medium text-slate-100">{row.model}</span> · cache {row.cache_status} ·
+              savings ${row.savings_usd}
             </li>
           ))}
         </ul>
+        {hasMore ? (
+          <button
+            type="button"
+            className="rounded border border-slate-600 px-3 py-1 text-sm disabled:opacity-50"
+            disabled={loading}
+            onClick={() => void loadPage(offset, false)}
+          >
+            {loading ? "Loading…" : "Load more"}
+          </button>
+        ) : null}
       </div>
     </TenantGate>
   );
