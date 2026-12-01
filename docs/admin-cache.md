@@ -16,3 +16,4 @@ All routes require `Authorization: Bearer $ADMIN_API_TOKEN`.
 
 - `GET /admin/observe/trace-dlq?limit=10` — sample failed trace payloads.
 - `POST /admin/observe/trace-dlq/requeue` — body `{ "count": 1 }` moves items from DLQ back to the main queue.
+- `DELETE /admin/observe/trace-dlq?count=10` — permanently drop items from the DLQ tail (after backup).
