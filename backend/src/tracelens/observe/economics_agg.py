@@ -70,6 +70,34 @@ async def tenant_daily_savings(
     return list(reversed(items))
 
 
+async def tenant_top_models_by_spend(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    limit: int = 10,
+) -> list[dict[str, object]]:
+    stmt = (
+        select(
+            RequestLog.model,
+            func.count(RequestLog.id),
+            func.coalesce(func.sum(RequestLog.cost_actual), 0),
+        )
+        .where(RequestLog.tenant_id == tenant_id)
+        .group_by(RequestLog.model)
+        .order_by(func.coalesce(func.sum(RequestLog.cost_actual), 0).desc())
+        .limit(limit)
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        {
+            "model": model,
+            "request_count": int(count or 0),
+            "spend_usd": str(spend or Decimal("0")),
+        }
+        for model, count, spend in rows
+    ]
+
+
 async def tenant_security_summary(
     session: AsyncSession,
     tenant_id: uuid.UUID,
