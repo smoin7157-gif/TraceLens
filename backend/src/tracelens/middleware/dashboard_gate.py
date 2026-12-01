@@ -18,7 +18,7 @@ class DashboardReadGateMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if not path.startswith("/dashboard"):
             return await call_next(request)
-        if path == "/dashboard/live":
+        if path in {"/dashboard/live", "/dashboard/meta"}:
             return await call_next(request)
 
         token = get_settings().dashboard_read_token
