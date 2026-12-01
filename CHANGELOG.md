@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 2025-12-01 polish
+
+- Cost breakdown by model, DLQ trim, CORS exposed headers, CI concurrency.
+- Dashboard: trace detail via BFF helper, live chart errors, empty states, robots.txt.
+
 ### 2025-11-30 polish
 
 - Public `/dashboard/meta`, trace stats, economics spend fields, API key pagination.
