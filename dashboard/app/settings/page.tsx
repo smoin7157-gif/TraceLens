@@ -11,6 +11,16 @@ export default function SettingsPage() {
   const [seedResult, setSeedResult] = useState("");
   const [tenantError, setTenantError] = useState("");
 
+  const copyTenant = async () => {
+    if (!tenantId) return;
+    try {
+      await navigator.clipboard.writeText(tenantId);
+      setSeedResult("Tenant ID copied to clipboard.");
+    } catch {
+      setSeedResult("Could not copy tenant ID.");
+    }
+  };
+
   const saveTenant = () => {
     if (!isValidTenantId(tenantId)) {
       setTenantError("Enter a valid tenant UUID.");
@@ -46,13 +56,22 @@ export default function SettingsPage() {
           onChange={(e) => setTenantId(e.target.value)}
         />
       </label>
-      <button
-        type="button"
-        className="rounded bg-accent px-3 py-1 text-sm font-medium text-slate-900"
-        onClick={saveTenant}
-      >
-        Save tenant
-      </button>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="rounded bg-accent px-3 py-1 text-sm font-medium text-slate-900"
+          onClick={saveTenant}
+        >
+          Save tenant
+        </button>
+        <button
+          type="button"
+          className="rounded border border-slate-600 px-3 py-1 text-sm"
+          onClick={copyTenant}
+        >
+          Copy ID
+        </button>
+      </div>
       {tenantError ? <p className="text-sm text-amber-300">{tenantError}</p> : null}
       <label className="block text-sm">
         Admin token (seed demo tenant)
