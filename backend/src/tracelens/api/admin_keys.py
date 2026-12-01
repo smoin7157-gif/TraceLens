@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from tracelens.api.deps import AdminDep, SessionDep
 from tracelens.api.schemas import ApiKeyCreateRequest, ApiKeyCreateResponse, ApiKeyListItem
@@ -51,12 +51,14 @@ async def list_api_keys(
     tenant_id: uuid.UUID,
     _admin: AdminDep,
     session: SessionDep,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
 ) -> list[ApiKeyListItem]:
     tenant = await TenantRepository(session).get_by_id(tenant_id)
     if tenant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
 
-    keys = await ApiKeyRepository(session, tenant_id).list_keys()
+    keys = await ApiKeyRepository(session, tenant_id).list_keys(limit=limit, offset=offset)
     return [
         ApiKeyListItem(
             id=key.id,
