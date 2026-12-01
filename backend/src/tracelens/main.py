@@ -61,7 +61,27 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=[
+        "X-Request-ID",
+        "X-Response-Time",
+        "X-RateLimit-Remaining",
+        "X-RateLimit-Policy",
+    ],
 )
+
+
+@app.on_event("startup")
+async def log_startup() -> None:
+    logger.info(
+        "tracelens_started",
+        extra={
+            "version": __version__,
+            "environment": settings.app_env,
+            "cors_origins": len(settings.cors_origin_list),
+        },
+    )
+    if settings.is_production and len(settings.cors_origin_list) < 2:
+        logger.warning("cors_origins_looks_minimal_for_production")
 
 app.include_router(admin_keys.router)
 app.include_router(admin_tenants.router)
