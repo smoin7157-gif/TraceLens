@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { TenantGate } from "@/components/TenantGate";
 import { DashboardApiError, fetchDashboard } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 import { getStoredTenantId } from "@/lib/settings";
 
 const PAGE_SIZE = 25;
@@ -20,7 +21,15 @@ export default function TracesPage() {
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [traceTotal, setTraceTotal] = useState<number | null>(null);
   const tenantId = getStoredTenantId();
+
+  useEffect(() => {
+    if (!tenantId) return;
+    fetchDashboard<{ trace_count: number }>("/dashboard/traces/stats", tenantId)
+      .then((body) => setTraceTotal(body.trace_count))
+      .catch(() => setTraceTotal(null));
+  }, [tenantId]);
 
   const loadPage = useCallback(
     async (nextOffset: number, replace: boolean) => {
@@ -57,6 +66,9 @@ export default function TracesPage() {
     <TenantGate>
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold">Trace Explorer</h1>
+        {traceTotal !== null ? (
+          <p className="text-xs text-slate-500">{traceTotal.toLocaleString()} traces stored</p>
+        ) : null}
         <label className="flex items-center gap-2 text-sm text-slate-300">
           Environment filter
           <input
@@ -74,7 +86,7 @@ export default function TracesPage() {
               <Link className="text-accent hover:underline" href={`/traces/${row.trace_id}`}>
                 {row.trace_id}
               </Link>
-              <span className="ml-2 text-slate-500">{row.created_at}</span>
+              <span className="ml-2 text-slate-500">{formatDateTime(row.created_at)}</span>
               {row.environment ? (
                 <span className="ml-2 text-xs text-slate-600">{row.environment}</span>
               ) : null}
