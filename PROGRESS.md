@@ -25,6 +25,12 @@
 
 ## Session log
 
+### Cost insights + ops — 2025-12-01
+
+**Goal:** Model spend ranking, DLQ trim, stronger dashboard empty/error UX, ops runbook.
+
+**Built:** `/dashboard/cost/by-model`, DLQ `DELETE`, CI cancel-in-progress, runbook.
+
 ### Dashboard BFF + UX polish — 2025-11-30
 
 **Goal:** Tenant economics spend, trace stats, safer dashboard caching, page-level error UX.
