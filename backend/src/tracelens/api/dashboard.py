@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
@@ -131,6 +131,17 @@ async def dashboard_recent_cost(
             for row in rows
         ]
     }
+
+
+@router.get("/traces/stats")
+async def dashboard_trace_stats(
+    tenant_id: uuid.UUID,
+    session: SessionDep,
+) -> dict[str, int]:
+    await _require_tenant(session, tenant_id)
+    stmt = select(func.count(Trace.id)).where(Trace.tenant_id == tenant_id)
+    total = await session.scalar(stmt)
+    return {"trace_count": int(total or 0)}
 
 
 @router.get("/traces")
