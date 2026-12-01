@@ -9,6 +9,7 @@ type LivePoint = {
   ts: string;
   requests_per_second: number;
   success_rate: number;
+  error_count: number;
 };
 
 export function LiveChart() {
@@ -30,6 +31,7 @@ export function LiveChart() {
         const payload = JSON.parse(event.data) as {
           requests_per_second: number;
           success_rate: number;
+          error_count?: number;
         };
         setPoints((prev) => {
           const next = [
@@ -38,6 +40,7 @@ export function LiveChart() {
               ts: new Date().toLocaleTimeString(),
               requests_per_second: payload.requests_per_second,
               success_rate: payload.success_rate,
+              error_count: payload.error_count ?? 0,
             },
           ];
           return next.slice(-30);
@@ -85,6 +88,7 @@ export function LiveChart() {
             <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155" }} />
             <Line type="monotone" dataKey="requests_per_second" stroke="#38bdf8" dot={false} />
             <Line type="monotone" dataKey="success_rate" stroke="#34d399" dot={false} />
+            <Line type="monotone" dataKey="error_count" stroke="#f87171" dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
