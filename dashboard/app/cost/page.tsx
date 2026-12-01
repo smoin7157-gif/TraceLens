@@ -17,7 +17,17 @@ export default function CostPage() {
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [topModels, setTopModels] = useState<
+    Array<{ model: string; request_count: number; spend_usd: string }>
+  >([]);
   const tenantId = getStoredTenantId();
+
+  useEffect(() => {
+    if (!tenantId) return;
+    fetchDashboard<{ data: typeof topModels }>("/dashboard/cost/by-model", tenantId)
+      .then((body) => setTopModels(body.data))
+      .catch(() => setTopModels([]));
+  }, [tenantId]);
 
   const loadPage = useCallback(
     async (nextOffset: number, replace: boolean) => {
@@ -62,6 +72,18 @@ export default function CostPage() {
             placeholder="mock-gpt"
           />
         </label>
+        {topModels.length > 0 ? (
+          <section className="rounded border border-slate-800 p-3 text-sm">
+            <h2 className="mb-2 text-xs font-medium uppercase text-slate-400">Top models by spend</h2>
+            <ul className="space-y-1">
+              {topModels.map((row) => (
+                <li key={row.model}>
+                  {row.model}: ${row.spend_usd} ({row.request_count} req)
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {error ? <ErrorState message={error} /> : null}
         {loading && rows.length === 0 ? <LoadingState /> : null}
         <ul className="space-y-2 text-sm">
