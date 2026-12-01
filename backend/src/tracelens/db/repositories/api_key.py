@@ -33,8 +33,16 @@ class ApiKeyRepository(TenantScopedRepository[ApiKey]):
         )
         return await self.add(entity)
 
-    async def list_keys(self) -> list[ApiKey]:
-        return await self.list_all(limit=500)
+    async def list_keys(self, *, limit: int = 100, offset: int = 0) -> list[ApiKey]:
+        stmt = (
+            select(ApiKey)
+            .where(ApiKey.tenant_id == self.tenant_id)
+            .order_by(ApiKey.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
 
     async def revoke(self, key_id: uuid.UUID) -> ApiKey | None:
         key = await self.get_by_id(key_id)
