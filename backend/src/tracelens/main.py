@@ -1,4 +1,5 @@
 import logging
+import time
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -25,6 +26,7 @@ from tracelens.gateway import chat, metrics_route, models
 from tracelens.gateway import health as provider_health
 from tracelens.gateway.errors import GatewayAuthError, openai_error_body
 from tracelens.logging_setup import setup_logging
+from tracelens.middleware.dashboard_cache import DashboardCacheMiddleware
 from tracelens.middleware.dashboard_gate import DashboardReadGateMiddleware
 from tracelens.middleware.request_id import RequestIdMiddleware
 from tracelens.middleware.security_headers import SecurityHeadersMiddleware
@@ -34,6 +36,7 @@ from tracelens.middleware.timing import TimingMiddleware
 settings = get_settings()
 setup_logging()
 logger = logging.getLogger(__name__)
+_PROCESS_STARTED = time.monotonic()
 
 app = FastAPI(
     title="TraceLens",
@@ -49,6 +52,7 @@ app.add_middleware(SlowRequestLogMiddleware)
 app.add_middleware(TimingMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestIdMiddleware)
+app.add_middleware(DashboardCacheMiddleware)
 app.add_middleware(DashboardReadGateMiddleware)
 
 app.add_middleware(
@@ -106,4 +110,5 @@ async def health() -> dict[str, Any]:
         "service": "tracelens-api",
         "version": __version__,
         "environment": settings.app_env,
+        "uptime_seconds": round(time.monotonic() - _PROCESS_STARTED, 2),
     }
