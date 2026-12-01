@@ -25,6 +25,7 @@ from tracelens.observe.economics_agg import (
     tenant_daily_savings,
     tenant_economics_summary,
     tenant_security_summary,
+    tenant_top_models_by_spend,
 )
 from tracelens.security.webhook_mask import mask_webhook_url
 from tracelens.observe.live_metrics import snapshot, snapshot_json
@@ -86,6 +87,16 @@ async def dashboard_overview(
 @router.get("/providers")
 async def dashboard_providers() -> dict[str, Any]:
     return await provider_health()
+
+
+@router.get("/cost/by-model")
+async def dashboard_cost_by_model(
+    tenant_id: uuid.UUID,
+    session: SessionDep,
+    limit: int = Query(default=10, ge=1, le=50),
+) -> dict[str, Any]:
+    await _require_tenant(session, tenant_id)
+    return {"data": await tenant_top_models_by_spend(session, tenant_id, limit=limit)}
 
 
 @router.get("/cost/recent")
@@ -263,9 +274,17 @@ async def dashboard_datasets(
 async def dashboard_datasets_experiments(
     tenant_id: uuid.UUID,
     session: SessionDep,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
     await _require_tenant(session, tenant_id)
-    experiments_stmt = select(Experiment).where(Experiment.tenant_id == tenant_id).limit(50)
+    experiments_stmt = (
+        select(Experiment)
+        .where(Experiment.tenant_id == tenant_id)
+        .order_by(Experiment.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
     experiments = list((await session.execute(experiments_stmt)).scalars().all())
     return {
         "experiments": [
