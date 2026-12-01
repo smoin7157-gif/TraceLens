@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
+import { LoadingState } from "@/components/LoadingState";
 import { TenantGate } from "@/components/TenantGate";
-import { fetchDashboard } from "@/lib/api";
+import { DashboardApiError, fetchDashboard } from "@/lib/api";
 import { getStoredTenantId } from "@/lib/settings";
 
 export default function DatasetsPage() {
@@ -12,11 +15,12 @@ export default function DatasetsPage() {
     [],
   );
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const tenantId = getStoredTenantId();
 
   useEffect(() => {
     if (!tenantId) return;
-    setError(null);
+    setLoading(true);
     Promise.all([
       fetchDashboard<{ data: Array<{ id: string; name: string }> }>("/dashboard/datasets", tenantId),
       fetchDashboard<{ experiments: Array<{ id: string; name: string; status: string }> }>(
@@ -27,21 +31,25 @@ export default function DatasetsPage() {
       .then(([ds, ex]) => {
         setDatasets(ds.data);
         setExperiments(ex.experiments);
+        setError(null);
       })
-      .catch((err: Error) => {
+      .catch((err) => {
         setDatasets([]);
         setExperiments([]);
-        setError(err.message);
-      });
+        setError(err instanceof DashboardApiError ? err.message : "Failed to load datasets");
+      })
+      .finally(() => setLoading(false));
   }, [tenantId]);
 
   return (
     <TenantGate>
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Datasets & Experiments</h1>
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? <ErrorState message={error} /> : null}
+        {loading ? <LoadingState /> : null}
         <section className="space-y-2">
           <h2 className="text-sm font-medium text-slate-400">Datasets</h2>
+          {datasets.length === 0 && !loading ? <EmptyState message="No datasets yet." /> : null}
           <ul className="space-y-2 text-sm">
             {datasets.map((row) => (
               <li key={row.id} className="rounded border border-slate-800 p-3">
@@ -52,6 +60,7 @@ export default function DatasetsPage() {
         </section>
         <section className="space-y-2">
           <h2 className="text-sm font-medium text-slate-400">Experiments</h2>
+          {experiments.length === 0 && !loading ? <EmptyState message="No experiments yet." /> : null}
           <ul className="space-y-2 text-sm">
             {experiments.map((row) => (
               <li key={row.id} className="rounded border border-slate-800 p-3">
