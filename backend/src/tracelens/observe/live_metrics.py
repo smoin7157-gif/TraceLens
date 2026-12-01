@@ -12,24 +12,38 @@ def record_gateway_outcome(outcome: str) -> None:
 
 def snapshot(window_seconds: int = 60) -> dict[str, float]:
     if not _ring:
-        return {"requests_per_second": 0.0, "success_rate": 1.0, "sample_count": 0.0}
+        return {
+            "requests_per_second": 0.0,
+            "success_rate": 1.0,
+            "error_count": 0.0,
+            "sample_count": 0.0,
+        }
     now = time.time()
     window_start = now - window_seconds
     total = 0
     successes = 0
+    errors = 0
     for ts, outcome in _ring:
         if ts < window_start:
             continue
         total += 1
         if outcome == "success":
             successes += 1
+        else:
+            errors += 1
     if total == 0:
-        return {"requests_per_second": 0.0, "success_rate": 1.0, "sample_count": 0.0}
+        return {
+            "requests_per_second": 0.0,
+            "success_rate": 1.0,
+            "error_count": 0.0,
+            "sample_count": 0.0,
+        }
     rps = total / float(window_seconds)
     success_rate = successes / total
     return {
         "requests_per_second": round(rps, 4),
         "success_rate": round(success_rate, 4),
+        "error_count": float(errors),
         "sample_count": float(total),
     }
 
