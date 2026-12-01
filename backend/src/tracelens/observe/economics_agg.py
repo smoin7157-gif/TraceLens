@@ -23,12 +23,16 @@ async def tenant_economics_summary(
         func.count(RequestLog.id),
         func.coalesce(func.sum(savings_expr), 0),
         func.coalesce(func.sum(cache_hit_expr), 0),
+        func.coalesce(func.sum(RequestLog.cost_actual), 0),
     ).where(RequestLog.tenant_id == tenant_id)
-    count, savings_sum, cache_hits = (await session.execute(stmt)).one()
+    count, savings_sum, cache_hits, spend_sum = (await session.execute(stmt)).one()
     count_i = int(count or 0)
+    savings_dec = savings_sum or Decimal("0")
     return {
         "request_count": count_i,
-        "total_savings_usd": str(savings_sum or Decimal("0")),
+        "total_savings_usd": str(savings_dec),
+        "total_spend_usd": str(spend_sum or Decimal("0")),
+        "avg_savings_per_request_usd": str(savings_dec / count_i) if count_i else "0",
         "cache_hit_rate": (int(cache_hits or 0) / count_i) if count_i else 0.0,
     }
 
