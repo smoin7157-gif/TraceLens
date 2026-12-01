@@ -10,7 +10,13 @@ import { getStoredTenantId } from "@/lib/settings";
 
 type Overview = {
   live: { requests_per_second: number; success_rate: number };
-  economics: { request_count: number; total_savings_usd: string; cache_hit_rate: number };
+  economics: {
+    request_count: number;
+    total_savings_usd: string;
+    total_spend_usd?: string;
+    avg_savings_per_request_usd?: string;
+    cache_hit_rate: number;
+  };
   daily_savings?: Array<{ day: string; request_count: number; savings_usd: string }>;
 };
 
@@ -49,13 +55,14 @@ export default function OverviewPage() {
         <>
           {loading && !overview ? <LoadingState /> : null}
           {error ? <ErrorState message={error} /> : null}
-          <section className="grid gap-4 md:grid-cols-3">
+          <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Stat label="Requests (sample)" value={String(overview?.economics.request_count ?? "—")} />
             <Stat
               label="Cache hit rate"
               value={overview ? `${(overview.economics.cache_hit_rate * 100).toFixed(1)}%` : "—"}
             />
             <Stat label="Savings (USD)" value={overview?.economics.total_savings_usd ?? "—"} />
+            <Stat label="Spend (USD)" value={overview?.economics.total_spend_usd ?? "—"} />
           </section>
           {overview?.daily_savings?.length ? (
             <section className="rounded-lg border border-slate-800 bg-panel p-4">
