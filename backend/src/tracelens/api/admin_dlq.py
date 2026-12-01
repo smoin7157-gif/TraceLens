@@ -45,3 +45,20 @@ async def requeue_trace_dlq(
         await redis.lpush(queue_key, raw)
         moved += 1
     return {"requeued": moved, "remaining": int(await redis.llen(dlq_key))}
+
+
+@router.delete("/observe/trace-dlq", status_code=status.HTTP_200_OK)
+async def trim_trace_dlq(
+    _admin: AdminDep,
+    count: int = Query(default=1, ge=1, le=5000),
+) -> dict[str, int]:
+    settings = get_settings().observe
+    redis = RedisClient.connection()
+    dlq_key = f"{settings.trace_queue_key}:dlq"
+    removed = 0
+    for _ in range(count):
+        raw = await redis.rpop(dlq_key)
+        if raw is None:
+            break
+        removed += 1
+    return {"removed": removed, "remaining": int(await redis.llen(dlq_key))}
