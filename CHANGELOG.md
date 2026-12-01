@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 2025-11-30 polish
+
+- Public `/dashboard/meta`, trace stats, economics spend fields, API key pagination.
+- Live metrics error counts, health uptime, dashboard `Cache-Control: private`.
+- Dashboard pages: loading/error UX, trace formatting, `.env.example`.
+
 ### UX & dashboard
 
 - API status banner, active sidebar nav, loading/error states, pagination on traces/cost.

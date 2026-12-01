@@ -25,6 +25,12 @@
 
 ## Session log
 
+### Dashboard BFF + UX polish — 2025-11-30
+
+**Goal:** Tenant economics spend, trace stats, safer dashboard caching, page-level error UX.
+
+**Built:** `/dashboard/traces/stats`, economics spend fields, provider refresh, `.env.example`.
+
 ### UX, observability, and ops polish — 2025-11-29
 
 **Goal:** Dashboard reliability on Vercel, gateway latency metrics, pagination, readiness semantics.
