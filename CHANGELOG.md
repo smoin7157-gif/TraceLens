@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 2025-12-03 polish
+
+- FastAPI lifespan startup logs; cache outcome breakdown; budget pagination; tenant search.
+- Dashboard cache outcomes, CSV export, skip link, API uptime in banner.
+
 ### 2025-12-01 polish
 
 - Cost breakdown by model, DLQ trim, CORS exposed headers, CI concurrency.

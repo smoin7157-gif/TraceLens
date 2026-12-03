@@ -25,6 +25,12 @@
 
 ## Session log
 
+### Economics breakdown + admin search — 2025-12-03
+
+**Goal:** Cache status analytics, budget list pagination, tenant search, dashboard UX exports.
+
+**Built:** Overview cache breakdown, cost CSV export, lifespan hook, release checklist.
+
 ### Cost insights + ops — 2025-12-01
 
 **Goal:** Model spend ranking, DLQ trim, stronger dashboard empty/error UX, ops runbook.
