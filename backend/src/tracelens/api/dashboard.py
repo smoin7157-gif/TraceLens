@@ -25,6 +25,7 @@ from tracelens.observe.economics_agg import (
     tenant_daily_savings,
     tenant_economics_summary,
     tenant_security_summary,
+    tenant_cache_status_breakdown,
     tenant_top_models_by_spend,
 )
 from tracelens.security.webhook_mask import mask_webhook_url
@@ -76,17 +77,28 @@ async def dashboard_overview(
     live = snapshot()
     economics = await tenant_economics_summary(session, tenant_id)
     daily = await tenant_daily_savings(session, tenant_id)
+    cache_breakdown = await tenant_cache_status_breakdown(session, tenant_id)
     return {
         "tenant_id": str(tenant_id),
         "live": live,
         "economics": economics,
         "daily_savings": daily,
+        "cache_breakdown": cache_breakdown,
     }
 
 
 @router.get("/providers")
 async def dashboard_providers() -> dict[str, Any]:
     return await provider_health()
+
+
+@router.get("/economics/cache-status")
+async def dashboard_cache_status(
+    tenant_id: uuid.UUID,
+    session: SessionDep,
+) -> dict[str, Any]:
+    await _require_tenant(session, tenant_id)
+    return {"data": await tenant_cache_status_breakdown(session, tenant_id)}
 
 
 @router.get("/cost/by-model")
