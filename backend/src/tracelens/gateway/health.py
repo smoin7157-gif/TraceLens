@@ -1,7 +1,7 @@
 import asyncio
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from tracelens.config import get_settings
 from tracelens.db.redis_client import RedisClient
@@ -38,7 +38,8 @@ async def _provider_health_item(
 
 
 @router.get("/health/providers")
-async def provider_health() -> dict[str, Any]:
+async def provider_health(response: Response) -> dict[str, Any]:
+    response.headers["Cache-Control"] = "no-store"
     """Provider/model circuit state and rolling stats for operations dashboard."""
     settings = get_settings()
     redis = RedisClient.connection()
