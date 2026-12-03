@@ -33,3 +33,13 @@ class BudgetRepository(TenantScopedRepository[Budget]):
             webhook_url=webhook_url,
         )
         return await self.add(entity)
+
+    async def list_recent(self, *, limit: int = 50, offset: int = 0) -> list[Budget]:
+        stmt = (
+            self._scoped_select()
+            .order_by(Budget.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
