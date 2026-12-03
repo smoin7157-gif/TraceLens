@@ -15,9 +15,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-slate-900"
+        >
+          Skip to content
+        </a>
         <div className="flex min-h-screen">
           <Sidebar />
-          <main className="flex-1 p-6">
+          <main id="main-content" className="flex-1 p-6">
             <ApiStatusBanner />
             {children}
           </main>
