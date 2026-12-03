@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tracelens.db.models.tenant import Tenant
@@ -28,5 +28,16 @@ class TenantRepository:
 
     async def list_recent(self, *, limit: int = 100, offset: int = 0) -> list[Tenant]:
         stmt = select(Tenant).order_by(Tenant.created_at.desc()).offset(offset).limit(limit)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def search(self, *, query: str, limit: int = 20) -> list[Tenant]:
+        pattern = f"%{query.strip()}%"
+        stmt = (
+            select(Tenant)
+            .where(or_(Tenant.name.ilike(pattern), Tenant.slug.ilike(pattern)))
+            .order_by(Tenant.created_at.desc())
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
