@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from tracelens.api.deps import AdminDep, SessionDep
@@ -56,6 +56,17 @@ async def get_tenant(
     if tenant is None:
         raise HTTPException(status_code=404, detail="Tenant not found")
     return TenantResponse(id=tenant.id, name=tenant.name, slug=tenant.slug)
+
+
+@router.get("/tenants/search", response_model=list[TenantResponse])
+async def search_tenants(
+    _admin: AdminDep,
+    session: SessionDep,
+    q: str = Query(min_length=1, max_length=128),
+    limit: int = Query(default=20, ge=1, le=50),
+) -> list[TenantResponse]:
+    tenants = await TenantRepository(session).search(query=q, limit=limit)
+    return [TenantResponse(id=t.id, name=t.name, slug=t.slug) for t in tenants]
 
 
 @router.get("/tenants", response_model=list[TenantResponse])
