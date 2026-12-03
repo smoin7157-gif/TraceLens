@@ -9,6 +9,7 @@ type ApiState = "checking" | "ok" | "down";
 export function ApiStatusBanner() {
   const [state, setState] = useState<ApiState>("checking");
   const [version, setVersion] = useState<string | null>(null);
+  const [uptime, setUptime] = useState<number | null>(null);
 
   useEffect(() => {
     const base = getApiBaseUrl();
@@ -18,10 +19,11 @@ export function ApiStatusBanner() {
     fetch(`${base}/health`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error("health failed");
-        return res.json() as Promise<{ version?: string }>;
+        return res.json() as Promise<{ version?: string; uptime_seconds?: number }>;
       })
       .then((body) => {
         setVersion(body.version ?? null);
+        setUptime(body.uptime_seconds ?? null);
         setState("ok");
       })
       .catch(() => setState("down"))
@@ -37,7 +39,8 @@ export function ApiStatusBanner() {
   if (state === "ok") {
     return (
       <p className="mb-4 text-xs text-slate-500">
-        API reachable{version ? ` (v${version})` : ""} · {getApiBaseUrl()}
+        API reachable{version ? ` (v${version})` : ""}
+        {uptime !== null ? ` · uptime ${Math.round(uptime)}s` : ""} · {getApiBaseUrl()}
       </p>
     );
   }
