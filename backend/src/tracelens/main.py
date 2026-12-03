@@ -1,5 +1,7 @@
 import logging
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -38,6 +40,22 @@ setup_logging()
 logger = logging.getLogger(__name__)
 _PROCESS_STARTED = time.monotonic()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    logger.info(
+        "tracelens_started",
+        extra={
+            "version": __version__,
+            "environment": settings.app_env,
+            "cors_origins": len(settings.cors_origin_list),
+        },
+    )
+    if settings.is_production and len(settings.cors_origin_list) < 2:
+        logger.warning("cors_origins_looks_minimal_for_production")
+    yield
+
+
 app = FastAPI(
     title="TraceLens",
     description="Self-hostable LLM gateway with observability and cost optimization",
@@ -45,6 +63,7 @@ app = FastAPI(
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None if settings.is_production else "/redoc",
     openapi_url=None if settings.is_production else "/openapi.json",
+    lifespan=lifespan,
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -69,19 +88,6 @@ app.add_middleware(
     ],
 )
 
-
-@app.on_event("startup")
-async def log_startup() -> None:
-    logger.info(
-        "tracelens_started",
-        extra={
-            "version": __version__,
-            "environment": settings.app_env,
-            "cors_origins": len(settings.cors_origin_list),
-        },
-    )
-    if settings.is_production and len(settings.cors_origin_list) < 2:
-        logger.warning("cors_origins_looks_minimal_for_production")
 
 app.include_router(admin_keys.router)
 app.include_router(admin_tenants.router)
