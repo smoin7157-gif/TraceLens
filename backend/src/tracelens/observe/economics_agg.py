@@ -70,6 +70,25 @@ async def tenant_daily_savings(
     return list(reversed(items))
 
 
+async def tenant_cache_status_breakdown(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+) -> list[dict[str, object]]:
+    stmt = (
+        select(
+            RequestLog.cache_status,
+            func.count(RequestLog.id),
+        )
+        .where(RequestLog.tenant_id == tenant_id)
+        .group_by(RequestLog.cache_status)
+        .order_by(func.count(RequestLog.id).desc())
+    )
+    rows = (await session.execute(stmt)).all()
+    return [
+        {"cache_status": status or "unknown", "request_count": int(count or 0)} for status, count in rows
+    ]
+
+
 async def tenant_top_models_by_spend(
     session: AsyncSession,
     tenant_id: uuid.UUID,
