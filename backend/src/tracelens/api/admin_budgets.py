@@ -1,13 +1,14 @@
 import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from tracelens.api.deps import AdminDep, SessionDep
 from tracelens.db.repositories.api_key import ApiKeyRepository
 from tracelens.db.repositories.budget import BudgetRepository
 from tracelens.db.repositories.tenant import TenantRepository
+from tracelens.security.webhook_mask import mask_webhook_url
 from tracelens.security.webhooks import UnsafeWebhookError, validate_webhook_url
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -109,11 +110,13 @@ async def list_budgets(
     tenant_id: uuid.UUID,
     _admin: AdminDep,
     session: SessionDep,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
 ) -> list[BudgetResponse]:
     tenant = await TenantRepository(session).get_by_id(tenant_id)
     if tenant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tenant not found")
-    rows = await BudgetRepository(session, tenant_id).list_all()
+    rows = await BudgetRepository(session, tenant_id).list_recent(limit=limit, offset=offset)
     return [
         BudgetResponse(
             id=row.id,
@@ -123,7 +126,7 @@ async def list_budgets(
             monthly_tokens=row.monthly_tokens,
             daily_usd=row.daily_usd,
             monthly_usd=row.monthly_usd,
-            webhook_url=row.webhook_url,
+            webhook_url=mask_webhook_url(row.webhook_url) if row.webhook_url else None,
         )
         for row in rows
     ]
