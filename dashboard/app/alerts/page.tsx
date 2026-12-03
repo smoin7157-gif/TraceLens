@@ -16,7 +16,7 @@ export default function AlertsPage() {
   const [error, setError] = useState<string | null>(null);
   const tenantId = getStoredTenantId();
 
-  useEffect(() => {
+  const load = () => {
     if (!tenantId) return;
     setLoading(true);
     fetchDashboard<{
@@ -31,12 +31,26 @@ export default function AlertsPage() {
         setError(err instanceof DashboardApiError ? err.message : "Failed to load alerts");
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, [tenantId]);
 
   return (
     <TenantGate>
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Alerts</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">Alerts</h1>
+          <button
+            type="button"
+            className="rounded border border-slate-600 px-3 py-1 text-sm disabled:opacity-50"
+            disabled={loading}
+            onClick={load}
+          >
+            Refresh
+          </button>
+        </div>
         {error ? <ErrorState message={error} /> : null}
         {loading ? <LoadingState /> : null}
         <ul className="space-y-2 text-sm">
