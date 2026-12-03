@@ -17,7 +17,7 @@ export default function SecurityPage() {
   const [loading, setLoading] = useState(false);
   const tenantId = getStoredTenantId();
 
-  useEffect(() => {
+  const load = () => {
     if (!tenantId) return;
     setLoading(true);
     fetchDashboard<{ blocked_or_error_requests: number; total_reviewed: number }>(
@@ -33,6 +33,10 @@ export default function SecurityPage() {
         setError(err instanceof DashboardApiError ? err.message : "Failed to load security summary");
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, [tenantId]);
 
   const blockRate =
@@ -43,7 +47,17 @@ export default function SecurityPage() {
   return (
     <TenantGate>
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Security</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">Security</h1>
+          <button
+            type="button"
+            className="rounded border border-slate-600 px-3 py-1 text-sm disabled:opacity-50"
+            disabled={loading}
+            onClick={load}
+          >
+            Refresh
+          </button>
+        </div>
         {error ? <ErrorState message={error} /> : null}
         {loading && !summary ? <LoadingState /> : null}
         <p className="text-slate-300">
