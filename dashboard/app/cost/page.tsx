@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
+import { PageHeader } from "@/components/PageHeader";
 import { TenantGate } from "@/components/TenantGate";
 import { DashboardApiError, fetchDashboard } from "@/lib/api";
 import { getStoredTenantId } from "@/lib/settings";
@@ -59,10 +60,41 @@ export default function CostPage() {
     void loadPage(0, true);
   }, [loadPage]);
 
+  const exportCsv = () => {
+    if (rows.length === 0) return;
+    const header = "request_id,model,cache_status,savings_usd\n";
+    const body = rows
+      .map((row) =>
+        [row.request_id, row.model, row.cache_status, row.savings_usd]
+          .map((cell) => `"${String(cell).replaceAll('"', '""')}"`)
+          .join(","),
+      )
+      .join("\n");
+    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "tracelens-cost-recent.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <TenantGate>
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Cost</h1>
+        <PageHeader
+          title="Cost"
+          actions={
+            <button
+              type="button"
+              className="rounded border border-slate-600 px-3 py-1 text-sm disabled:opacity-50"
+              disabled={rows.length === 0}
+              onClick={exportCsv}
+            >
+              Export CSV
+            </button>
+          }
+        />
         <label className="flex items-center gap-2 text-sm text-slate-300">
           Model filter
           <input
