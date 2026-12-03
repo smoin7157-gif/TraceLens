@@ -18,6 +18,7 @@ type Overview = {
     cache_hit_rate: number;
   };
   daily_savings?: Array<{ day: string; request_count: number; savings_usd: string }>;
+  cache_breakdown?: Array<{ cache_status: string; request_count: number }>;
 };
 
 export default function OverviewPage() {
@@ -64,6 +65,18 @@ export default function OverviewPage() {
             <Stat label="Savings (USD)" value={overview?.economics.total_savings_usd ?? "—"} />
             <Stat label="Spend (USD)" value={overview?.economics.total_spend_usd ?? "—"} />
           </section>
+          {overview?.cache_breakdown?.length ? (
+            <section className="rounded-lg border border-slate-800 bg-panel p-4">
+              <h2 className="mb-3 text-sm font-medium text-slate-300">Cache outcomes</h2>
+              <ul className="flex flex-wrap gap-3 text-xs text-slate-400">
+                {overview.cache_breakdown.map((row) => (
+                  <li key={row.cache_status}>
+                    {row.cache_status}: {row.request_count}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {overview?.daily_savings?.length ? (
             <section className="rounded-lg border border-slate-800 bg-panel p-4">
               <h2 className="mb-3 text-sm font-medium text-slate-300">Daily savings (USD)</h2>
