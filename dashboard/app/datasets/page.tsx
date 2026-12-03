@@ -7,10 +7,13 @@ import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { TenantGate } from "@/components/TenantGate";
 import { DashboardApiError, fetchDashboard } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 import { getStoredTenantId } from "@/lib/settings";
 
 export default function DatasetsPage() {
-  const [datasets, setDatasets] = useState<Array<{ id: string; name: string }>>([]);
+  const [datasets, setDatasets] = useState<Array<{ id: string; name: string; created_at?: string }>>(
+    [],
+  );
   const [experiments, setExperiments] = useState<Array<{ id: string; name: string; status: string }>>(
     [],
   );
@@ -22,7 +25,10 @@ export default function DatasetsPage() {
     if (!tenantId) return;
     setLoading(true);
     Promise.all([
-      fetchDashboard<{ data: Array<{ id: string; name: string }> }>("/dashboard/datasets", tenantId),
+      fetchDashboard<{ data: Array<{ id: string; name: string; created_at?: string }> }>(
+        "/dashboard/datasets",
+        tenantId,
+      ),
       fetchDashboard<{ experiments: Array<{ id: string; name: string; status: string }> }>(
         "/dashboard/datasets/experiments",
         tenantId,
@@ -54,6 +60,9 @@ export default function DatasetsPage() {
             {datasets.map((row) => (
               <li key={row.id} className="rounded border border-slate-800 p-3">
                 {row.name}
+                {row.created_at ? (
+                  <span className="ml-2 text-xs text-slate-500">{formatDateTime(row.created_at)}</span>
+                ) : null}
               </li>
             ))}
           </ul>
